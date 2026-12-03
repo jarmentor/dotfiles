@@ -420,11 +420,8 @@ if [[ -f "$HOME/.local/share/google-cloud-sdk/path.zsh.inc" ]]; then
   source "$HOME/.local/share/google-cloud-sdk/completion.zsh.inc"
 fi
 
-# NVM
-export NVM_DIR="$HOME/.nvm"
-# --no-use: default alias is `system` (brew node), so skip the ~370ms version resolve
-[[ -s "/opt/homebrew/opt/nvm/nvm.sh" ]] && source "/opt/homebrew/opt/nvm/nvm.sh" --no-use
-[[ -s "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm" ]] && source "/opt/homebrew/opt/nvm/etc/bash_completion.d/nvm"
+# mise: switches node per .nvmrc/.node-version on cd; brew node is the fallback
+command -v mise >/dev/null && eval "$(mise activate zsh)"
 
 # PNPM
 export PNPM_HOME="$HOME/Library/pnpm"

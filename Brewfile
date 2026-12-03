@@ -93,8 +93,8 @@ brew "nethogs"
 brew "ngrep"
 # Port scanning utility for large networks
 brew "nmap"
-# Manage multiple Node.js versions
-brew "nvm"
+# Polyglot runtime manager (asdf rust clone)
+brew "mise"
 # Create, run, and share large language models (LLMs)
 brew "ollama"
 # Search tool like grep and The Silver Searcher
@@ -119,10 +119,6 @@ brew "poppler"
 brew "python@3.11"
 # QR Code generation
 brew "qrencode"
-# Install various Ruby versions and implementations
-brew "ruby-build"
-# Ruby version manager
-brew "rbenv"
 # Utility that provides fast incremental file transfer
 brew "rsync"
 # Powerful, clean, object-oriented scripting language
@@ -185,8 +181,6 @@ brew "zoxide"
 brew "zsh"
 # Additional completion definitions for zsh
 brew "zsh-completions"
-# Fish shell like syntax highlighting for zsh
-brew "zsh-syntax-highlighting"
 # Command-line oriented TCP/IP packet assembler/analyzer
 brew "draftbrew/tap/hping", trusted: true
 # Password manager that keeps all passwords secure behind one password

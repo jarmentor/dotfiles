@@ -31,6 +31,8 @@ install link:
 	@ln -sf $(PWD)/nvim ~/.config/nvim
 	@mkdir -p ~/.config/opencode
 	@ln -sf $(PWD)/opencode.json ~/.config/opencode/opencode.json
+	@mkdir -p ~/.config/mise
+	@ln -sf $(PWD)/mise.toml ~/.config/mise/config.toml
 	@mkdir -p ~/.local/bin
 	@ln -sf $(PWD)/wpe/wpe-aliases.sh ~/.local/bin/wpe-aliases
 	@echo "Dotfiles installed successfully!"
@@ -52,6 +54,7 @@ uninstall unlink:
 	@rm -f ~/.config/ghostty/config
 	@rm -rf ~/.config/nvim
 	@rm -f ~/.config/opencode/opencode.json
+	@rm -f ~/.config/mise/config.toml
 	@rm -f ~/.local/bin/wpe-aliases
 	@echo "Dotfiles uninstalled successfully!"
 
@@ -72,11 +75,12 @@ status:
 	@printf "~/.config/ghostty/config: "; [ -L ~/.config/ghostty/config ] && echo "✓ linked" || echo "✗ not linked"
 	@printf "~/.config/nvim: "; [ -L ~/.config/nvim ] && echo "✓ linked" || echo "✗ not linked"
 	@printf "~/.config/opencode/opencode.json: "; [ -L ~/.config/opencode/opencode.json ] && echo "✓ linked" || echo "✗ not linked"
+	@printf "~/.config/mise/config.toml: "; [ -L ~/.config/mise/config.toml ] && echo "✓ linked" || echo "✗ not linked"
 	@printf "~/.local/bin/wpe-aliases: "; [ -L ~/.local/bin/wpe-aliases ] && echo "✓ linked" || echo "✗ not linked"
 
 # Clean broken symlinks
 clean:
 	@echo "Cleaning broken symlinks..."
-	@find ~ -maxdepth 3 -type l ! -exec test -e {} \; -print 2>/dev/null | grep -E "(\.zshrc|\.p10k\.zsh|\.vimrc|\.tmux\.conf|\.gitconfig|\.gitignore|\.editorconfig|\.stylelintrc|\.markdownlint\.json|\.taskrc|phpactor\.json|ghostty|nvim|opencode)" | xargs rm -f 2>/dev/null || true
+	@find ~ -maxdepth 3 -type l ! -exec test -e {} \; -print 2>/dev/null | grep -E "(\.zshrc|\.p10k\.zsh|\.vimrc|\.tmux\.conf|\.gitconfig|\.gitignore|\.editorconfig|\.stylelintrc|\.markdownlint\.json|\.taskrc|phpactor\.json|ghostty|nvim|opencode|mise)" | xargs rm -f 2>/dev/null || true
 	@echo "Broken symlinks cleaned!"
 
