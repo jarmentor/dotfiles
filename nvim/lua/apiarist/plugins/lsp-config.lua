@@ -156,8 +156,8 @@ return {
         },
 
         emmet_language_server = {
-          -- No php: phpactor owns that filetype alone
-          filetypes = { 'html', 'astro', 'css', 'javascript', 'typescript', 'vue', 'svelte', 'javascriptreact', 'typescriptreact' },
+          -- php for the markup in WordPress templates
+          filetypes = { 'html', 'php', 'astro', 'css', 'javascript', 'typescript', 'vue', 'svelte', 'javascriptreact', 'typescriptreact' },
           root_markers = { '.git' },
         },
 

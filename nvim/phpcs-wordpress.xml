@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<ruleset name="WordPress without doc nags">
+	<description>Default for PHP files whose project has no ruleset (lua/apiarist/phpcs.lua).</description>
+
+	<!-- Docblocks are written on demand with <leader>cd -->
+	<rule ref="WordPress">
+		<exclude name="WordPress-Docs"/>
+	</rule>
+</ruleset>

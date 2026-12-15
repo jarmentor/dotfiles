@@ -5,44 +5,33 @@ return {
     config = function()
       local lint = require 'lint'
 
-      -- phpcs: resolve project-local binary + ruleset per buffer via autocmd
-      -- nvim-lint here wants static tables for cmd/args, so rebind on BufEnter.
+      -- nvim-lint calls these per run, with the linted buffer current
+      local php = require 'apiarist.phpcs'
       local phpcs = lint.linters.phpcs
-      phpcs.cmd = 'phpcs'
-      phpcs.args = { '-q', '--report=json', '-s', '-' }
-
-      local function resolve_phpcs()
-        if vim.bo.filetype ~= 'php' then
-          return
-        end
-        local bufname = vim.api.nvim_buf_get_name(0)
-        if bufname == '' then
-          return
-        end
-        -- Cached: this runs on every InsertLeave and the walk stats each ancestor
-        local cmd_bin = vim.b.phpcs_cmd
-        if not cmd_bin then
-          -- Walk up and pick the first ancestor containing vendor/bin/phpcs.
-          -- Avoids stopping at a nested composer.json without installed deps.
-          cmd_bin = 'phpcs'
-          for dir in vim.fs.parents(bufname) do
-            local candidate = dir .. '/vendor/bin/phpcs'
-            if vim.fn.executable(candidate) == 1 then
-              cmd_bin = candidate
-              break
-            end
-          end
-          vim.b.phpcs_cmd = cmd_bin
-        end
-        phpcs.cmd = cmd_bin
-        phpcs.args = {
-          '-q',
-          '--report=json',
-          '-s',
-          '--stdin-path=' .. bufname,
-          '-',
-        }
+      phpcs.cmd = function()
+        return php.bin('phpcs', vim.api.nvim_buf_get_name(0))
       end
+      phpcs.args = {
+        '-q',
+        '--report=json',
+        function()
+          return php.standard_arg(vim.api.nvim_buf_get_name(0))
+        end,
+        function()
+          return '--stdin-path=' .. vim.api.nvim_buf_get_name(0)
+        end,
+        '-',
+      }
+      -- A syntax error sets off a pile of bogus style errors, so show it alone
+      local parse = phpcs.parser
+      phpcs.parser = function(...)
+        local diagnostics = parse(...)
+        local syntax_errors = vim.tbl_filter(function(d)
+          return d.code == 'Generic.PHP.Syntax.PHPSyntax'
+        end, diagnostics)
+        return #syntax_errors > 0 and syntax_errors or diagnostics
+      end
+
       -- Linter setup for specific filetypes
       lint.linters_by_ft = {
         markdown = { 'markdownlint' },
@@ -59,10 +48,6 @@ return {
         callback = function()
           if vim.o.buftype ~= '' then
             return
-          end
-          -- Resolve phpcs cmd/args before try_lint for php buffers
-          if vim.bo.filetype == 'php' then
-            resolve_phpcs()
           end
           lint.try_lint()
         end,

@@ -1,5 +1,6 @@
 {
         "indexer.stub_paths": [
                 "/Users/jarmentor/.composer/vendor/php-stubs"
-        ]
+        ],
+        "indexer.max_filesize_to_index": 10000000
 }
