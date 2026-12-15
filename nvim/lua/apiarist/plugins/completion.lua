@@ -2,7 +2,7 @@ return {
   {
     'saghen/blink.cmp',
     event = { 'InsertEnter', 'CmdlineEnter' },
-    dependencies = { 'rafamadriz/friendly-snippets', 'L3MON4D3/LuaSnip' },
+    dependencies = { 'rafamadriz/friendly-snippets', 'L3MON4D3/LuaSnip', 'milanglacier/minuet-ai.nvim' },
     version = '1.*',
     opts = {
       keymap = {
@@ -14,6 +14,8 @@ return {
         ['<C-p>'] = { 'select_prev', 'fallback' },
         ['<C-y>'] = { 'accept', 'fallback' },
         ['<C-e>'] = { 'cancel', 'fallback' },
+        -- Ask the local model for a completion right now
+        ['<A-y>'] = { function(cmp) cmp.show { providers = { 'minuet' } } end },
       },
       appearance = {
         nerd_font_variant = 'mono'
@@ -26,7 +28,16 @@ return {
       -- LuaSnip holds both the markdown snippets and friendly-snippets (from_vscode)
       snippets = { preset = 'luasnip' },
       sources = {
-        default = { 'lsp', 'path', 'snippets', 'buffer' },
+        default = { 'lsp', 'path', 'snippets', 'buffer' }, -- minuet only on <A-y>
+        providers = {
+          minuet = {
+            name = 'minuet',
+            module = 'minuet.blink',
+            async = true,
+            timeout_ms = 3000, -- matches minuet request_timeout
+            score_offset = 50,
+          },
+        },
         per_filetype = {
           markdown = { 'lsp', 'path', 'snippets', 'buffer' },
         },
