@@ -189,6 +189,8 @@ return {
     
     -- Load friendly snippets
     require('luasnip.loaders.from_vscode').lazy_load()
+    -- WordPress snippets: snippets/php.snippets
+    require('luasnip.loaders.from_snipmate').lazy_load()
     
     -- Key mappings for LuaSnip
     vim.keymap.set({ 'i', 's' }, '<C-k>', function()

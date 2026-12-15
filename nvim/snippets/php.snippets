@@ -1,0 +1,409 @@
+# WordPress snippets. Loaded by LuaSnip (see lua/apiarist/plugins/luasnip-markdown.lua).
+# Write PHP variables as \$name: LuaSnip expands a bare $name to nothing.
+
+snippet wpplugin Plugin header for a main plugin file
+	/**
+	 * Plugin Name:       ${1:My Plugin}
+	 * Description:       ${2:What it does.}
+	 * Version:           ${3:0.1.0}
+	 * Requires at least: ${4:6.9}
+	 * Requires PHP:      ${5:8.1}
+	 * Author:            ${6:Jonathan Armentor}
+	 * Text Domain:       ${7:my-plugin}
+	 *
+	 * @package ${8:MyPlugin}
+	 */
+
+	defined( 'ABSPATH' ) || exit;
+
+	$0
+
+snippet wpabspath Block direct file access
+	defined( 'ABSPATH' ) || exit;
+
+snippet wpaction add_action with callback
+	function ${1:prefix}_${2:callback}() {
+		$0
+	}
+	add_action( '${3:init}', '$1_$2' );
+
+snippet wpfilter add_filter with callback
+	function ${1:prefix}_${2:callback}( $${3:value} ) {
+		$0
+
+		return $$3;
+	}
+	add_filter( '${4:the_content}', '$1_$2' );
+
+snippet wpnonce Nonce field and submit URL for an admin-post form
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="${1:prefix_save}">
+		<?php wp_nonce_field( '$1', '$1_nonce' ); ?>
+		$0
+	</form>
+
+snippet wpsave admin-post handler: capability, nonce, sanitize, redirect
+	function ${1:prefix_save}() {
+		if ( ! current_user_can( '${2:manage_options}' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', '${3:text-domain}' ), 403 );
+		}
+
+		check_admin_referer( '$1', '$1_nonce' );
+
+		$${4:value} = isset( \$_POST['$4'] ) ? sanitize_text_field( wp_unslash( \$_POST['$4'] ) ) : '';
+		$0
+
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+		exit;
+	}
+	add_action( 'admin_post_$1', '$1' );
+
+snippet wpajax AJAX handler: nonce, capability, JSON response
+	function ${1:prefix_ajax}() {
+		check_ajax_referer( '$1', 'nonce' );
+
+		if ( ! current_user_can( '${2:edit_posts}' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', '${3:text-domain}' ) ), 403 );
+		}
+
+		$0
+
+		wp_send_json_success();
+	}
+	add_action( 'wp_ajax_$1', '$1' );
+
+snippet wpdb Prepared $wpdb query with an error check
+	global \$wpdb;
+
+	$${1:rows} = \$wpdb->get_results(
+		\$wpdb->prepare(
+			"SELECT ${2:*} FROM {\$wpdb->${3:posts}} WHERE ${4:post_type} = ${5:%s}",
+			$${6:value}
+		)
+	);
+	if ( '' !== \$wpdb->last_error ) {
+		return new WP_Error( '${7:prefix}_db_error', 'Database query failed.' );
+	}
+
+# TODO: add wptable, a custom table created on activation with dbDelta()
+
+snippet wpquery WP_Query loop
+	$${1:query} = new WP_Query(
+		array(
+			'post_type'      => '${2:post}',
+			'posts_per_page' => ${3:10},
+			'no_found_rows'  => true,
+		)
+	);
+
+	if ( $$1->have_posts() ) {
+		while ( $$1->have_posts() ) {
+			$$1->the_post();
+			$0
+		}
+		wp_reset_postdata();
+	}
+
+snippet wprest REST route with permission and argument checks
+	function ${1:prefix}_register_routes() {
+		register_rest_route(
+			'$1/v1',
+			'/${2:items}/(?P<id>\d+)',
+			array(
+				'methods'             => WP_REST_Server::${3:READABLE},
+				'callback'            => '$1_rest_$2',
+				'permission_callback' => function () {
+					return current_user_can( '${4:edit_posts}' );
+				},
+				'args'                => array(
+					'id' => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+	}
+	add_action( 'rest_api_init', '$1_register_routes' );
+
+	function $1_rest_$2( WP_REST_Request \$request ) {
+		\$id = \$request->get_param( 'id' );
+		$0
+
+		return rest_ensure_response( array( 'id' => \$id ) );
+	}
+
+snippet wpenqueue Enqueue front-end script and style
+	function ${1:prefix}_enqueue_assets() {
+		\$version = wp_get_theme()->get( 'Version' );
+
+		wp_enqueue_style( '$1-${2:main}', get_stylesheet_directory_uri() . '/${3:css/main.css}', array(), \$version );
+		wp_enqueue_script(
+			'$1-$2',
+			get_stylesheet_directory_uri() . '/${4:js/main.js}',
+			array(),
+			\$version,
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
+	add_action( 'wp_enqueue_scripts', '$1_enqueue_assets' );
+
+snippet wpblock Register a block from block.json
+	function ${1:prefix}_register_blocks() {
+		register_block_type( __DIR__ . '/${2:build/my-block}' );
+	}
+	add_action( 'init', '$1_register_blocks' );
+
+# TODO: add wpshortcode, a shortcode with shortcode_atts() and escaped, returned output
+
+snippet wpcpt Register a custom post type
+	function ${1:prefix}_register_${2:book}() {
+		register_post_type(
+			'$2',
+			array(
+				'labels'       => array(
+					'name'          => __( '${3:Books}', '${4:text-domain}' ),
+					'singular_name' => __( '${5:Book}', '$4' ),
+				),
+				'public'       => true,
+				'has_archive'  => true,
+				'show_in_rest' => true,
+				'menu_icon'    => 'dashicons-${6:book}',
+				'supports'     => array( 'title', 'editor', 'thumbnail' ),
+			)
+		);
+	}
+	add_action( 'init', '$1_register_$2' );
+
+snippet wpadmin Settings page: menu, Settings API field, capability check
+	function ${1:prefix}_add_settings_page() {
+		add_options_page(
+			__( '${2:My Settings}', '${3:text-domain}' ),
+			__( '$2', '$3' ),
+			'manage_options',
+			'$1-settings',
+			'$1_render_settings_page'
+		);
+	}
+	add_action( 'admin_menu', '$1_add_settings_page' );
+
+	function $1_register_settings() {
+		register_setting(
+			'$1_settings',
+			'$1_${4:api_key}',
+			array(
+				'type'              => 'string',
+				'sanitize_callback' => '${5:sanitize_text_field}',
+				'default'           => '',
+			)
+		);
+
+		add_settings_section( '$1_main', '', '__return_null', '$1-settings' );
+
+		add_settings_field(
+			'$1_$4',
+			__( '${6:API key}', '$3' ),
+			'$1_render_$4_field',
+			'$1-settings',
+			'$1_main',
+			array( 'label_for' => '$1_$4' )
+		);
+	}
+	add_action( 'admin_init', '$1_register_settings' );
+
+	function $1_render_$4_field() {
+		printf(
+			'<input type="text" class="regular-text" id="$1_$4" name="$1_$4" value="%s">',
+			esc_attr( get_option( '$1_$4' ) )
+		);
+	}
+
+	function $1_render_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		?>
+		<div class="wrap">
+			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+			<form method="post" action="options.php">
+				<?php
+				settings_fields( '$1_settings' );
+				do_settings_sections( '$1-settings' );
+				submit_button();
+				?>
+			</form>
+		</div>
+		<?php
+	}
+
+snippet wpmetabox Meta box with a nonce-checked save
+	function ${1:prefix}_add_${2:details}_box() {
+		add_meta_box( '$1_$2', __( '${3:Details}', '${4:text-domain}' ), '$1_render_$2_box', '${5:post}', 'side' );
+	}
+	add_action( 'add_meta_boxes', '$1_add_$2_box' );
+
+	function $1_render_$2_box( \$post ) {
+		wp_nonce_field( '$1_save_$2', '$1_$2_nonce' );
+		?>
+		<label for="$1_$2"><?php esc_html_e( '$3', '$4' ); ?></label>
+		<input type="text" class="widefat" id="$1_$2" name="$1_$2" value="<?php echo esc_attr( get_post_meta( \$post->ID, '_$1_$2', true ) ); ?>">
+		<?php
+	}
+
+	function $1_save_$2( \$post_id ) {
+		if ( ! isset( \$_POST['$1_$2'], \$_POST['$1_$2_nonce'] ) ) {
+			return;
+		}
+		if ( ! wp_verify_nonce( sanitize_key( \$_POST['$1_$2_nonce'] ), '$1_save_$2' ) ) {
+			return;
+		}
+		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+			return;
+		}
+		if ( ! current_user_can( 'edit_post', \$post_id ) ) {
+			return;
+		}
+
+		update_post_meta( \$post_id, '_$1_$2', sanitize_text_field( wp_unslash( \$_POST['$1_$2'] ) ) );
+	}
+	add_action( 'save_post_$5', '$1_save_$2' );
+
+# TODO: add wpcolumn, a sortable admin list column
+
+snippet wptax Register a custom taxonomy
+	function ${1:prefix}_register_${2:genre}() {
+		register_taxonomy(
+			'$2',
+			array( '${3:post}' ),
+			array(
+				'labels'            => array(
+					'name'          => __( '${4:Genres}', '${5:text-domain}' ),
+					'singular_name' => __( '${6:Genre}', '$5' ),
+				),
+				'hierarchical'      => ${7:true},
+				'show_admin_column' => true,
+				'show_in_rest'      => true,
+			)
+		);
+	}
+	add_action( 'init', '$1_register_$2' );
+
+snippet wptry Call code that throws, log it, return a WP_Error
+	try {
+		$${1:result} = ${2:\$client->send( \$data )};
+	} catch ( ${3:Vendor_Api_Exception} \$e ) {
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Intentional: keeps the detail out of the response.
+		error_log( sprintf( '${4:prefix}: ${5:request} failed: %s', \$e->getMessage() ) );
+
+		return new WP_Error( '$4_$5_failed', __( '${6:Something went wrong. Please try again.}', '${7:text-domain}' ) );
+	}
+	$0
+
+snippet wpjson Decode JSON safely, or return a WP_Error
+	\$${1:data} = json_decode( \$${2:json}, true );
+	if ( JSON_ERROR_NONE !== json_last_error() ) {
+		return new WP_Error( '${3:prefix}_bad_json', json_last_error_msg() );
+	}
+	if ( ! is_array( \$$1 ) ) {
+		return new WP_Error( '$3_bad_data', 'Expected a JSON object or array.' );
+	}
+	$0
+
+snippet wpremote Cached GET request: errors handled, response sanitized
+	function ${1:prefix}_get_${2:items}() {
+		\$items = get_transient( '$1_$2' );
+		if ( false !== \$items ) {
+			return \$items;
+		}
+
+		// Use wp_safe_remote_get() if the URL can come from a user: it blocks internal addresses.
+		\$response = wp_remote_get( '${3:https://example.com/api}', array( 'timeout' => ${4:10} ) );
+		if ( is_wp_error( \$response ) ) {
+			return \$response;
+		}
+
+		\$status = wp_remote_retrieve_response_code( \$response );
+		if ( 200 !== \$status ) {
+			return new WP_Error( '$1_bad_status', 'Unexpected API status.', array( 'status' => \$status ) );
+		}
+
+		\$items = json_decode( wp_remote_retrieve_body( \$response ), true );
+		if ( JSON_ERROR_NONE !== json_last_error() ) {
+			return new WP_Error( '$1_bad_json', json_last_error_msg() );
+		}
+		if ( ! is_array( \$items ) ) {
+			return new WP_Error( '$1_bad_data', 'Expected a JSON object or array.' );
+		}
+
+		\$items = map_deep( \$items, '${5:sanitize_text_field}' );
+		set_transient( '$1_$2', \$items, ${6:HOUR_IN_SECONDS} );
+
+		return \$items;
+	}
+
+snippet wpremotepost POST JSON to an API: errors handled, response sanitized
+	function ${1:prefix}_send_${2:item}( array \$data ) {
+		\$body = wp_json_encode( map_deep( \$data, '${5:sanitize_text_field}' ) );
+		if ( false === \$body ) {
+			return new WP_Error( '$1_bad_json', json_last_error_msg() );
+		}
+
+		// Use wp_safe_remote_post() if the URL can come from a user: it blocks internal addresses.
+		\$response = wp_remote_post(
+			'${3:https://example.com/api}',
+			array(
+				'timeout' => ${4:10},
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => \$body,
+			)
+		);
+		if ( is_wp_error( \$response ) ) {
+			return \$response;
+		}
+
+		\$status = wp_remote_retrieve_response_code( \$response );
+		if ( \$status < 200 || \$status >= 300 ) {
+			return new WP_Error( '$1_bad_status', 'Unexpected API status.', array( 'status' => \$status ) );
+		}
+
+		// Some APIs answer a successful POST with no body.
+		\$result_body = wp_remote_retrieve_body( \$response );
+		if ( '' === \$result_body ) {
+			return array();
+		}
+
+		\$result = json_decode( \$result_body, true );
+		if ( JSON_ERROR_NONE !== json_last_error() ) {
+			return new WP_Error( '$1_bad_json', json_last_error_msg() );
+		}
+		if ( ! is_array( \$result ) ) {
+			return new WP_Error( '$1_bad_data', 'Expected a JSON object or array.' );
+		}
+
+		return map_deep( \$result, '$5' );
+	}
+
+snippet wpcron Scheduled job, cleared on deactivation (main plugin file)
+	function ${1:prefix}_schedule_${2:sync}() {
+		if ( ! wp_next_scheduled( '$1_$2' ) ) {
+			wp_schedule_event( time(), '${3:daily}', '$1_$2' );
+		}
+	}
+	add_action( 'init', '$1_schedule_$2' );
+
+	function $1_unschedule_$2() {
+		wp_clear_scheduled_hook( '$1_$2' );
+	}
+	register_deactivation_hook( __FILE__, '$1_unschedule_$2' );
+
+	// Must be safe to run twice.
+	function $1_run_$2() {
+		$0
+	}
+	add_action( '$1_$2', '$1_run_$2' );
+
+# TODO: add wpcli, a WP-CLI command
