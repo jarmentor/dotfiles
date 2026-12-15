@@ -186,6 +186,15 @@ end, { desc = '[T]oggle [V]irtual text' })
 vim.keymap.set('n', '<leader>lr', '<cmd>LspRestart<CR>', { desc = '[L]SP [R]estart' })
 vim.keymap.set('n', '<leader>L', '<cmd>Lazy<CR>', { desc = 'Open [L]azy' })
 
+vim.keymap.set({ 'n', 'x' }, '<leader>cd', function()
+  require('apiarist.docblock').document()
+  vim.api.nvim_feedkeys(vim.keycode '<Esc>', 'nx', false) -- leave visual mode
+end, { desc = '[C]ode [D]ocblock (PHP, local AI)' })
+
+vim.keymap.set({ 'n', 'x' }, '<leader>cg', function()
+  require('apiarist.fill').fill()
+end, { desc = '[C]ode: [G]o, finish this snippet (local AI)' })
+
 -- Harper LSP spelling navigation and correction
 vim.keymap.set('n', ']s', function()
   vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.HINT, float = true })
