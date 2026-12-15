@@ -2,7 +2,11 @@
 
 -- Clear highlights on search when pressing <Esc> in normal mode
 --  See `:help hlsearch`
-vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
+-- Clears multicursors too: the built-in <C-l> for that belongs to vim-tmux-navigator
+vim.keymap.set('n', '<Esc>', function()
+  vim.cmd 'nohlsearch'
+  vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace 'nvim.multicursor', 0, -1)
+end, { desc = 'Clear search highlight and multicursors' })
 
 -- Capital W and Q commands (fixed to work properly)
 vim.api.nvim_create_user_command('W', function(opts)
