@@ -114,8 +114,9 @@ return {
             })
           end
 
-          if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_foldingRange) then
-            vim.wo[vim.fn.bufwinid(event.buf)][0].foldexpr = 'v:lua.vim.lsp.foldexpr()'
+          local win = vim.fn.bufwinid(event.buf) -- -1 if you left the buffer before the server attached
+          if win ~= -1 and client and client:supports_method(vim.lsp.protocol.Methods.textDocument_foldingRange) then
+            vim.wo[win][0].foldexpr = 'v:lua.vim.lsp.foldexpr()'
           end
 
           if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then

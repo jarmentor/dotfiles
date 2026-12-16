@@ -104,6 +104,20 @@ check('docblock uses the types in the code', vim.deep_equal(vim.api.nvim_buf_get
   '\t *', '\t * @return string|WP_Error The value.', '\t */', '\t#[Foo]',
 }))
 
+file = open 'unsaved.php'
+vim.api.nvim_buf_set_lines(0, 1, 2, false, { '// unsaved' })
+vim.cmd 'BackupFile'
+local backup = vim.fn.glob(file .. '.*.bak', false, true)[1]
+check('BackupFile saves unsaved edits', vim.fn.readfile(backup)[2] == '// unsaved')
+check('BackupFile leaves the buffer alone', vim.fn.getline(2) == '// unsaved' and vim.bo.modified)
+
+local confirm = vim.fn.confirm
+vim.fn.confirm = function() return 1 end
+vim.cmd 'GitResetBuffer' -- an untracked file, so git fails
+vim.fn.confirm = confirm
+check('a failed GitResetBuffer keeps unsaved edits', vim.fn.getline(2) == '// unsaved')
+vim.cmd 'enew!'
+
 local function formatter_with(config, content)
   local project = dir .. '/uses-' .. config
   vim.fn.mkdir(project, 'p')

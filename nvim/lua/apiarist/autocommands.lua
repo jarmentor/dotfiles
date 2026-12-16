@@ -16,11 +16,10 @@ vim.api.nvim_create_user_command('BackupFile', function()
   local timestamp = os.date '%Y%m%d%H%M%S'
   -- Create a backup filename
   local backup_filename = filename .. '.' .. timestamp .. '.bak'
-  assert(vim.uv.fs_copyfile(filename, backup_filename))
+  -- Writes the buffer, not the file on disk, so unsaved edits are in the backup
+  vim.cmd.write { backup_filename, magic = { file = false }, mods = { keepalt = true, noautocmd = true } }
   -- Print a message to the user
   vim.api.nvim_out_write('Backup created at ' .. backup_filename .. '\n')
-  -- Reload the file to ensure no changes
-  vim.cmd 'edit!'
 end, {})
 
 vim.api.nvim_create_user_command('GitResetBuffer', function()
@@ -31,7 +30,11 @@ vim.api.nvim_create_user_command('GitResetBuffer', function()
   if confirm == 1 then
     -- Perform the git reset and reload the file
     -- system(), not :!, which hands `| edit!` to the shell
-    vim.fn.system { 'git', 'checkout', '--', vim.fn.expand '%:p' }
+    local output = vim.fn.system { 'git', 'checkout', '--', vim.fn.expand '%:p' }
+    if vim.v.shell_error ~= 0 then
+      vim.notify('Git reset failed: ' .. vim.trim(output), vim.log.levels.ERROR)
+      return
+    end
     vim.cmd 'edit!'
     vim.api.nvim_out_write 'Buffer has been reset to the latest commit.\n'
   else

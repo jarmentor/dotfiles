@@ -12,16 +12,9 @@ return {
       desc = 'Snacks: Notification History',
     },
     {
-      '<leader>uh',
-      function()
-        require('snacks').toggle.inlay_hints()
-      end,
-      desc = 'Snacks: Toggle Inlay Hints',
-    },
-    {
       '<leader>uD',
       function()
-        require('snacks').toggle.dim()
+        require('snacks').toggle.dim():toggle()
       end,
       desc = 'Snacks: Toggle Dim Buffers',
     },
@@ -242,7 +235,7 @@ return {
     {
       '<leader>s/',
       function()
-        require('snacks').picker.grep { search_dirs = vim.tbl_map(vim.api.nvim_buf_get_name, vim.api.nvim_list_bufs()) }
+        require('snacks').picker.grep_buffers()
       end,
       desc = '[S]earch [/] in Open Files',
     },
