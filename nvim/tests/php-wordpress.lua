@@ -72,6 +72,38 @@ check('filled code drops repeated surroundings', vim.deep_equal(
   { '// go', 'go();' }
 ))
 
+local GUARD = { '\tif ( ! $a ) {', '\t\treturn;', '\t}' }
+check('filled code keeps its own lines that also appear nearby', vim.deep_equal(
+  require('apiarist.fill').trim_context(
+    { '$x = 1;', 'one();', '$x = 1;', 'return;', 'two();' }, { '// go' }, { '$x = 1;', 'zero();' }, { 'return;', '}' }
+  ),
+  { '$x = 1;', 'one();', '$x = 1;', 'return;', 'two();' }
+))
+check('filled code keeps a closing block that looks like the code below', vim.deep_equal(
+  require('apiarist.fill').trim_context(GUARD, { '\t// bail' }, { 'function a( $a ) {' }, { '\treturn;', '}' }),
+  GUARD
+))
+
+local ollama = require 'apiarist.ollama'
+local ask = ollama.ask
+ollama.ask = function(_, _, _, on_done)
+  local guess = { type = 'string', description = 'the value' }
+  on_done { summary = 'saves it */', params = { ['$id'] = guess, ['$rest'] = guess }, ['return'] = guess }
+end
+vim.cmd 'enew!'
+vim.bo.filetype = 'php'
+vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+  '<?php', 'class A {', '\t#[Foo]', '\tfunction save( ?int $id, ...$rest ) {',
+  '\t\tadd_action( "init", function () { return 1; } );', '\t\treturn new WP_Error( "no" );', '\t}', '}',
+})
+vim.api.nvim_win_set_cursor(0, { 5, 0 })
+require('apiarist.docblock').document()
+ollama.ask = ask
+check('docblock uses the types in the code', vim.deep_equal(vim.api.nvim_buf_get_lines(0, 2, 11, false), {
+  '\t/**', '\t * Saves it.', '\t *', '\t * @param int|null $id      The value.', '\t * @param string   ...$rest The value.',
+  '\t *', '\t * @return string|WP_Error The value.', '\t */', '\t#[Foo]',
+}))
+
 local function formatter_with(config, content)
   local project = dir .. '/uses-' .. config
   vim.fn.mkdir(project, 'p')

@@ -40,40 +40,55 @@ function M.tidy(code, original)
   end, lines)
 end
 
--- Short lines such as } repeat everywhere, so they can't mark where the snippet ends
-local function landmark(lines, from, to, step)
-  for i = from, to, step do
-    local line = vim.trim(lines[i])
-    if #line >= 5 then
-      return line
+-- The lines that aren't blank, trimmed, and where each one is
+local function compact(lines)
+  local text, rows = {}, {}
+  for row, line in ipairs(lines) do
+    if line:match '%S' then
+      table.insert(text, vim.trim(line))
+      table.insert(rows, row)
     end
   end
+  return text, rows
 end
 
---- Cut off any surrounding code the model repeated around the snippet.
+-- How many more brackets the lines open than close
+local function depth(lines)
+  local code = table.concat(lines, '\n')
+  return select(2, code:gsub('[%(%[{]', '')) - select(2, code:gsub('[%)%]}]', ''))
+end
+
+--- Cut off any surrounding code the model repeated around the snippet. Only a run that
+--- reaches the edge of the reply is cut: the same line further in is the model's own code.
 function M.trim_context(lines, original, before, after)
   local known = {}
   for _, line in ipairs(original) do
     known[vim.trim(line)] = true
   end
-  local previous, following = landmark(before, #before, 1, -1), landmark(after, 1, #after, 1)
-  local first, last = 1, #lines
-  for i, line in ipairs(lines) do
-    line = vim.trim(line)
-    if line == previous and not known[line] then
-      first = i + 1
-    elseif line == following and not known[line] then
-      last = i - 1
+  -- Short lines such as } repeat everywhere, so they can't prove a repeat on their own
+  local function is_repeat(run, context)
+    return vim.deep_equal(run, context) and vim.iter(run):any(function(line)
+      return #line >= 5 and not known[line]
+    end)
+  end
+
+  before, after = compact(before), compact(after)
+  local text, rows = compact(lines)
+  for n = math.min(#text, #before), 1, -1 do
+    if is_repeat(vim.list_slice(text, 1, n), vim.list_slice(before, #before - n + 1)) then
+      text, rows = vim.list_slice(text, n + 1), vim.list_slice(rows, n + 1)
       break
     end
   end
-  while first <= last and not lines[first]:match '%S' do
-    first = first + 1
+  for n = math.min(#text, #after), 1, -1 do
+    local kept = vim.list_slice(text, 1, #text - n)
+    -- If cutting would leave a bracket open, the run closes the model's own block
+    if is_repeat(vim.list_slice(text, #text - n + 1), vim.list_slice(after, 1, n)) and depth(kept) <= depth(original) then
+      text = kept
+      break
+    end
   end
-  while last >= first and not lines[last]:match '%S' do
-    last = last - 1
-  end
-  return vim.list_slice(lines, first, last)
+  return #text > 0 and vim.list_slice(lines, rows[1], rows[#text]) or {}
 end
 
 function M.fill()
