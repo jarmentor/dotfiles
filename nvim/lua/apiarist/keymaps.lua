@@ -241,8 +241,18 @@ end
 vim.keymap.set('n', '<leader>k', toggle_checkbox, { desc = 'Toggle markdown checkbox' })
 
 -- Copy file paths
-vim.keymap.set('n', '<leader>yp', '<cmd>let @+ = expand("%:p")<CR>', { desc = '[Y]ank file [P]ath (absolute)' })
-vim.keymap.set('n', '<leader>yr', '<cmd>let @+ = expand("%")<CR>', { desc = '[Y]ank [R]elative path' })
+local function copy_path(expression)
+  local path = vim.fn.expand(expression)
+  if path == '' then
+    return vim.notify('This buffer has no file', vim.log.levels.WARN)
+  end
+  vim.fn.setreg('+', path)
+  vim.notify('Copied: ' .. path)
+end
+
+vim.keymap.set('n', '<leader>yp', function() copy_path '%:p' end, { desc = '[Y]ank file [P]ath (absolute)' })
+vim.keymap.set('n', '<leader>yr', function() copy_path '%:.' end, { desc = '[Y]ank [R]elative path' })
+vim.keymap.set('n', '<leader>yd', function() copy_path '%:p:h' end, { desc = '[Y]ank [D]irectory path' })
 
 -- Not <leader>of: obsidian.nvim's lazy `keys` stub wins that at startup
 vim.keymap.set('n', '<leader>O', '<cmd>!open %:p:h<CR>', { desc = '[O]pen in Finder' })
