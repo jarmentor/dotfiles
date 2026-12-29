@@ -82,6 +82,18 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
+-- Don't carry a comment onto the next line with Enter, o or O
+vim.api.nvim_create_autocmd('FileType', {
+  callback = function(event)
+    -- Scheduled: the built-in filetype plugins turn these back on after this runs
+    vim.schedule(function()
+      if vim.api.nvim_buf_is_valid(event.buf) then
+        vim.bo[event.buf].formatoptions = vim.bo[event.buf].formatoptions:gsub('[ro]', '')
+      end
+    end)
+  end,
+})
+
 -- Highlight on yanking (copying) text - enhanced
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',
