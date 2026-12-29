@@ -22,21 +22,27 @@ return {
         end,
         '-',
       }
-      -- A syntax error sets off a pile of bogus style errors, so show it alone
+      -- A syntax error sets off a pile of bogus style errors. `php -l` reports the real one.
       local parse = phpcs.parser
       phpcs.parser = function(...)
         local diagnostics = parse(...)
-        local syntax_errors = vim.tbl_filter(function(d)
+        local has_syntax_error = vim.iter(diagnostics):any(function(d)
           return d.code == 'Generic.PHP.Syntax.PHPSyntax'
-        end, diagnostics)
-        return #syntax_errors > 0 and syntax_errors or diagnostics
+        end)
+        return has_syntax_error and {} or diagnostics
       end
+
+      -- Code that won't run gets a red line and its message, unlike style errors
+      vim.diagnostic.config({
+        signs = { linehl = { [vim.diagnostic.severity.ERROR] = 'DiffDelete' } },
+        virtual_text = { severity = vim.diagnostic.severity.ERROR },
+      }, lint.get_namespace 'php')
 
       -- Linter setup for specific filetypes
       lint.linters_by_ft = {
         markdown = { 'markdownlint' },
         json = { 'jsonlint' },
-        php = { 'phpcs' },
+        php = { 'php', 'phpcs' },
       }
 
       -- Create autocommand to run linting on BufEnter, BufWritePost, InsertLeave

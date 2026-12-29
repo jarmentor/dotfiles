@@ -407,3 +407,17 @@ snippet wpcron Scheduled job, cleared on deactivation (main plugin file)
 	add_action( '$1_$2', '$1_run_$2' );
 
 # TODO: add wpcli, a WP-CLI command
+
+# Language constructs, which phpactor doesn't offer because they aren't functions
+
+snippet isset Is a variable or key set and not null
+	isset( $1 )$0
+
+snippet empty Is a variable missing or falsy
+	empty( $1 )$0
+
+snippet unset Remove a variable or key
+	unset( $1 );$0
+
+snippet list Unpack an array into variables
+	list( $1 ) = $0

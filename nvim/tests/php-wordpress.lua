@@ -2,6 +2,7 @@
 -- Run: nvim --headless -c 'luafile nvim/tests/php-wordpress.lua' -c 'qa!'
 
 local BAD = { '<?php', 'function demo_save() {', "\techo $_POST['id'];", '\t$x=array(1,2);', '}' }
+vim.fn.inputlist = function() return 0 end -- phpactor's setup questions would block the run
 local dir = vim.fn.tempname()
 vim.fn.mkdir(dir, 'p')
 
@@ -29,6 +30,23 @@ check('unescaped output is flagged', vim.wait(10000, has_escape_error))
 check('missing docblocks are not', not vim.iter(vim.diagnostic.get(0)):any(function(d)
   return vim.startswith(tostring(d.code), 'Squiz.Commenting')
 end))
+
+-- phpcs:disable silences phpcs, so this also proves `php -l` is the one reporting
+local php_errors = require('lint').get_namespace 'php'
+vim.fn.writefile({ '<?php', '// phpcs:disable', 'return instanceof A;' }, dir .. '/broken.php')
+vim.cmd('edit ' .. dir .. '/broken.php')
+local function red_lines()
+  return vim.iter(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })):filter(function(mark)
+    return mark[4].line_hl_group == 'DiffDelete'
+  end):map(function(mark) return mark[2] + 1 end):totable()
+end
+check('a syntax error turns its line red', vim.wait(10000, function() return vim.deep_equal(red_lines(), { 3 }) end))
+vim.api.nvim_buf_set_lines(0, 2, 3, false, { 'return $a instanceof A;' })
+require('lint').try_lint()
+check('fixing it clears the red', vim.wait(10000, function()
+  return #red_lines() == 0 and #vim.diagnostic.get(0, { namespace = php_errors }) == 0
+end))
+vim.cmd('edit! ' .. file)
 
 vim.cmd 'write'
 check('save leaves files without a ruleset alone', vim.deep_equal(vim.fn.readfile(file), BAD))
@@ -59,6 +77,11 @@ for _, snippet in ipairs(luasnip.get_snippets 'php') do
   end
 end
 check('WordPress snippets are loaded', count > 0)
+for _, construct in ipairs { 'isset', 'empty', 'unset', 'list' } do
+  check(construct .. ' can be completed', vim.iter(luasnip.get_snippets 'php'):any(function(snippet)
+    return snippet.trigger == construct
+  end))
+end
 
 check('filled code takes the indentation of the snippet', vim.deep_equal(
   require('apiarist.fill').tidy('```php\nif ( $a ) {\n\tgo();\n\n}\n```', { '\t// go' }),
@@ -71,6 +94,22 @@ check('filled code drops repeated surroundings', vim.deep_equal(
   ),
   { '// go', 'go();' }
 ))
+
+-- phpactor returns nothing once the word is itself a keyword, such as array
+local function complete(id, word, labels)
+  local items = vim.tbl_map(function(label) return { label = label, client_name = 'phpactor' } end, labels)
+  local shown
+  require('blink.cmp.config').sources.providers.lsp.override.get_completions(
+    { get_completions = function(_, _, callback) callback { items = items } end },
+    { id = id, get_keyword = function() return word end },
+    function(response) shown = vim.tbl_map(function(item) return item.label end, response.items) end
+  )
+  return shown
+end
+require('lazy').load { plugins = { 'blink.cmp' } }
+complete(1, 'arra', { 'array_map', 'is_array' })
+check('array_map stays in the menu at array', vim.deep_equal(complete(1, 'array', {}), { 'array_map' }))
+check('old functions do not leak into the next completion', vim.deep_equal(complete(2, 'array', {}), {}))
 
 local GUARD = { '\tif ( ! $a ) {', '\t\treturn;', '\t}' }
 check('filled code keeps its own lines that also appear nearby', vim.deep_equal(
