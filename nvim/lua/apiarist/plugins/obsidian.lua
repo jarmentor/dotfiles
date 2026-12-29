@@ -36,8 +36,10 @@ return {
       callback = function(event)
         local opts = { buffer = event.buf, silent = true }
         
-        -- Override 'gf' mapping to work on markdown/wiki links
-        vim.keymap.set('n', 'gf', '<cmd>Obsidian follow_link<cr>', vim.tbl_extend('force', opts, { desc = 'Follow link' }))
+        -- gf follows markdown/wiki links, and still opens plain file paths
+        vim.keymap.set('n', 'gf', function()
+          return require('obsidian.api').cursor_link() and '<cmd>Obsidian follow_link<cr>' or 'gf'
+        end, vim.tbl_extend('force', opts, { expr = true, desc = 'Follow link or open file' }))
         
       end,
     })
