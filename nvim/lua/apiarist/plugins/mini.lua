@@ -15,7 +15,14 @@ return { -- Collection of various small independent plugins/modules
     require('mini.comment').setup()
 
     -- Auto-close brackets/quotes (nvim-ts-autotag already handles HTML tags)
-    require('mini.pairs').setup()
+    local open_pattern = '^[^\\][^%w_&"\'`]'
+    require('mini.pairs').setup {
+      mappings = {
+        ['('] = { neigh_pattern = open_pattern },
+        ['['] = { neigh_pattern = open_pattern },
+        ['{'] = { neigh_pattern = open_pattern },
+      },
+    }
 
     local ms = require 'mini.statusline'
     -- Custom location format: LINE:COLUMN with fixed width
