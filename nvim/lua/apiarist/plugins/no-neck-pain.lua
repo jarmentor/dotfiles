@@ -42,7 +42,9 @@ return {
       end,
     })
 
-    -- Auto-enable when window is wide enough (>140 columns)
+    -- Centre only above this many columns. tmux's main-vertical layout (prefix M-4)
+    -- leaves nvim 149 on a 230-column terminal, which should stay uncentred.
+    local auto_center_min_columns = 160
     vim.api.nvim_create_autocmd('VimResized', {
       callback = function()
         local width = vim.o.columns
@@ -77,13 +79,13 @@ return {
         end
         
         -- Check if plugin is properly initialized before calling enable/disable
-        if width > 140 then
+        if width > auto_center_min_columns then
           if not nnp.state or not nnp.state.enabled then
             vim.schedule(function()
               nnp.enable()
             end)
           end
-        elseif width < 120 then
+        else
           if nnp.state and nnp.state.enabled then
             vim.schedule(function()
               nnp.disable()

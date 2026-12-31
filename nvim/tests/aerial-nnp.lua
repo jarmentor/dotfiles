@@ -43,7 +43,8 @@ require('lazy').load({ plugins = { 'aerial.nvim' } })
 local toggle = assert(vim.fn.maparg('<C-y>', 'n', false, true).callback,
   '<C-y> is not mapped to a Lua callback -- did the aerial keys spec change?')
 
-vim.cmd('NoNeckPain')
+-- Not `:NoNeckPain`: that toggles, and the resize above already auto-enables it.
+require('no-neck-pain').enable()
 vim.wait(400)
 assert(_G.NoNeckPain.state and _G.NoNeckPain.state.enabled, 'no-neck-pain failed to enable')
 local centered = show('nnp on')
