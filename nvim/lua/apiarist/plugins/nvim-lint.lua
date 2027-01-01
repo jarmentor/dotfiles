@@ -59,33 +59,6 @@ return {
         end,
       })
 
-      -- Show diagnostics in hover popup on cursor hold
-      vim.api.nvim_create_autocmd('CursorHold', {
-        group = lint_augroup,
-        callback = function()
-          -- Only show hover if diagnostics are enabled
-          if not vim.diagnostic.is_enabled() then
-            return
-          end
-
-          -- Get diagnostics, filtering out hints (harper) when diagnostics are toggled off
-          local diagnostics = vim.diagnostic.get(0, { lnum = vim.fn.line('.') - 1 })
-
-          if #diagnostics > 0 then
-            vim.diagnostic.open_float(nil, {
-              focusable = false,
-              close_events = { "BufLeave", "CursorMoved", "InsertEnter", "FocusLost" },
-              border = 'rounded',
-              source = true,
-              prefix = ' ',
-            })
-          end
-        end,
-      })
-
-      -- Note: updatetime is set in options.lua (250ms)
-      -- Removed from here to avoid conflict
-
       -- Keymap for manual diagnostic hover
       vim.keymap.set('n', '<leader>e', vim.diagnostic.open_float, { desc = 'Show line diagnostics ([E]rror float)' })
     end,
